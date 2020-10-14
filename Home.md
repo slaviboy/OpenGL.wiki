@@ -400,7 +400,8 @@ Fist we need to create helper class, where the shapes will be created and method
 class OpenGLHelper : View.OnTouchListener {
 
     // gesture detector used for applying transformations to all OpenGL objects: line, images, triangles..
-    var mainGestureDetector: OpenGLMatrixGestureDetector = OpenGLMatrixGestureDetector()
+    var mainGestureDetector: OpenGLMatrixGestureDetector =
+                             OpenGLMatrixGestureDetector()
 
     lateinit var line: Line                          // OpenGL line object
     lateinit var requestRenderListener: (() -> Unit) // listener for requesting new rendering(redrawing of the scene)
@@ -408,7 +409,7 @@ class OpenGLHelper : View.OnTouchListener {
     fun createShapes() {
 
         // preload program in case a shape need to be created when the OpenGL context is not available 
-        singleColorsProgram = OpenGLStatic.setSingleColorsProgram()
+        val singleColorsProgram = OpenGLStatic.setSingleColorsProgram()
 
         // create shapes
         line = Line(
@@ -437,8 +438,85 @@ class OpenGLHelper : View.OnTouchListener {
 }
 
 ```
+<br><br>
 
-First you need to create view class that extends the GLSurfaceView, this will be the view that will display the OpenGL scene will all the shapes that are drawn on it. Below is a example code of creating the view:
+Now we need to define a renderer class, that implements the **GLSurfaceView.Renderer** interface and all its methods that are used when the surface is created and changed. In this class we make initial call to the helper class for creating the shapes, and also initializing the gesture detector and device size and ratio.
+
+```kotlin
+class OpenGLRenderer(val context: Context, var openGLHelper: OpenGLHelper, requestRenderListener: (() -> Unit)) : GLSurfaceView.Renderer {
+
+    private var MVPMatrix: FloatArray                       // model view projection matrix
+    private var projectionMatrix: FloatArray                // matrix with applied projection
+    private var viewMatrix: FloatArray                      // view matrix
+    private val transformedMatrixOpenGL: FloatArray         // matrix with transformation applied by finger gestures as OpenGL values
+    private val totalScaleMatrix: android.graphics.Matrix   // the graphic matrix, that has the total scale of both scale and transformation matrices
+
+    init {
+
+        OpenGLStatic.DEVICE_HALF_WIDTH = 0f
+        OpenGLStatic.DEVICE_HALF_HEIGHT = 0f
+
+        // set default OpenGL matrix
+        MVPMatrix = FloatArray(16)
+        viewMatrix = FloatArray(16)
+        projectionMatrix = FloatArray(16)
+        transformedMatrixOpenGL = FloatArray(16)
+        totalScaleMatrix = android.graphics.Matrix()
+        OpenGLStatic.setShaderStrings(context)
+        openGLHelper.requestRenderListener = requestRenderListener
+    }
+
+
+    override fun onSurfaceCreated(unused: GL10, config: EGLConfig) {
+        // set the background frame color
+        GLES20.glClearColor(1f, 1f, 1f, 1f)
+    }
+
+    override fun onDrawFrame(unused: GL10) {
+
+        // clear the scene
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+
+        // set MVPMatrix 
+        Matrix.setLookAtM(viewMatrix, 0, 0f, 0f, -3f, 0f, 0f, 0f, 0f, 1.0f, 0.0f)
+        Matrix.multiplyMM(MVPMatrix, 0, projectionMatrix, 0, viewMatrix, 0)
+
+        // get OpenGL matrix with the applied transformations, from finger gestures
+        openGLHelper.mainGestureDetector.transform(MVPMatrix, transformedMatrixOpenGL)
+
+        // draw all elements
+        openGLHelper.draw(transformedMatrixOpenGL)
+    }
+ 
+    override fun onSurfaceChanged(unused: GL10, width: Int, height: Int) {
+
+        // if alpha is enabled
+        if (OpenGLStatic.ENABLE_ALPHA) {
+            GLES20.glEnable(GLES20.GL_BLEND)
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        }
+
+        // set device size and ratio
+        OpenGLStatic.setComponents(width.toFloat(), height.toFloat())
+
+        // adjust the viewport based on geometry changes, such as screen rotation
+        GLES20.glViewport(0, 0, width, height)
+
+        // this projection matrix is applied to object coordinates
+        Matrix.frustumM(projectionMatrix, 0, -OpenGLStatic.RATIO, OpenGLStatic.RATIO, -1f, 1f, 3f / OpenGLStatic.NEAR, 7f)
+
+        // translate to center, make the openGL point(0,0) the center of the device
+        openGLHelper.mainGestureDetector.matrix = android.graphics.Matrix()
+        openGLHelper.mainGestureDetector.matrix.postTranslate(OpenGLStatic.DEVICE_HALF_WIDTH, OpenGLStatic.DEVICE_HALF_HEIGHT)
+
+        // create the shapes
+        openGLHelper.createShapes()
+    }
+}
+```  
+<br><br>
+
+Finally we need to create view class that extends the GLSurfaceView, this will be the view that will display the OpenGL scene will all the shapes that are drawn on it. Below is a example code of creating the view:
 
 ```kotlin
 class OpenGLSurfaceView : GLSurfaceView {
