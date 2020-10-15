@@ -1,7 +1,7 @@
 Welcome to the OpenGL wiki!
 
 OpenGL is simple library for creating OpenGL shapes using OpenGL ES2.0, and drawing them on a View that can have transformations applied to it using regular graphic 3x3 [Matrix](https://developer.android.com/reference/android/graphics/Matrix). The matrix is then converted in to a 4x4 OpenGL matrix represented as single FloatArray, that holds the values for the matrix. In order to understand the code below and to have overall  understanding about OpenGL for Android I recommend to check the official google page [**here**](https://developer.android.com/training/graphics/opengl/environment). 
-
+ 
 ## OpenGLMatrixGestureDetector
 The class OpenGLMatrixGestureDetector is used to apply finger gesture transformations to regular graphic 3x3 [Matrix](https://developer.android.com/reference/android/graphics/Matrix), that is used to create the corresponding OpenGL matrix that is represented as FloatArray. All shapes need gesture detector that is used to convert points from graphic coordinates system to a OpenGL coordinate system. The conversion is needed since its easier to use the graphic coordinate system and that way shapes can be draw the same way as the shapes draw in regular View using canvas.  
  
@@ -67,7 +67,7 @@ val textureProgram = OpenGLStatic.setTextureProgram()
 ## Shapes 
 Drawing shapes in OpenGL is not all that hard, but to create even the simplest shapes in OpenGL such as Triangle or Rectangle you would have to write your own implementation in order to do so. You can read how to define your own shape [**here**](https://developer.android.com/training/graphics/opengl/shapes). There are many included shapes that easy to define and have simple methods for drawing or changing there properties. The library has two packages **multiple** and **single** for defining single or multiple shapes of the same type. This is done to save resources when defining multiple shapes and it is way faster. The classes for single shapes extend those for multiple shapes and wraps the overall implementation of the classes with some extra properties that are handy to use. The shapes have property **style** the determining whether the shape is filled or stroked with given color. When creating shape a gesture detector should be set, which is used to convert the position and the size of the shapes from graphic coordinate system to OpenGL coordinate system.
 
-<img src="https://github.com/slaviboy/OpenGL/blob/master/screens/2.png" alt="Image" width="795px" height="auto" />
+<img src="https://github.com/slaviboy/OpenGL/blob/master/screens/5.png" alt="Image" width="795px" height="auto" />
 
 Included single shapes are:
 * **Circle**  
